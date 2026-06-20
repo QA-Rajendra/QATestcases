@@ -1,0 +1,1600 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QA_RP_TestCases Tool</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/9.1.6/marked.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+
+  :root{
+    --bg:#0a0e1a;
+    --panel:#10162a;
+    --panel-2:#151c34;
+    --line:#232c4a;
+    --text:#e7eaf3;
+    --text-dim:#8d96b8;
+    --accent:#f5b942;
+    --accent-dim:#7a611f;
+    --ok:#3ddc97;
+    --warn:#ff6b6b;
+    --mono:'JetBrains Mono','SFMono-Regular',Consolas,monospace;
+    --sans:'Inter',-apple-system,'Segoe UI',sans-serif;
+  }
+
+  body.light-theme{
+    --bg:#f4f1ea;
+    --panel:#ffffff;
+    --panel-2:#f0ede4;
+    --line:#ddd6c5;
+    --text:#1d1a14;
+    --text-dim:#766f5e;
+    --accent:#b5650a;
+    --accent-dim:#e6c896;
+    --ok:#1f9d6e;
+    --warn:#d23f3f;
+  }
+
+  *{ margin:0; padding:0; box-sizing:border-box; }
+
+  html,body{ height:100%; }
+
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:var(--sans);
+    overflow:hidden;
+  }
+
+  .ide{
+    display:grid;
+    grid-template-columns:240px 1fr 320px;
+    grid-template-rows:56px 1fr 190px;
+    height:100vh;
+  }
+
+  /* ---------- Toolbar ---------- */
+  .toolbar{
+    grid-column:1/4;
+    background:var(--panel);
+    border-bottom:1px solid var(--line);
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding:0 18px;
+    gap:16px;
+  }
+  .brand{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    font-weight:700;
+    font-size:14px;
+    letter-spacing:0.3px;
+    white-space:nowrap;
+  }
+  .brand .dot{ width:8px; height:8px; border-radius:50%; background:var(--accent); box-shadow:0 0 8px var(--accent); }
+  .toolbar-right{ display:flex; align-items:center; gap:10px; flex:1; justify-content:flex-end; }
+  .tb-field{
+    display:flex; align-items:center; gap:6px;
+    background:var(--bg); border:1px solid var(--line); border-radius:6px;
+    padding:0 8px; height:32px;
+  }
+  .tb-field label{ font-size:11px; color:var(--text-dim); white-space:nowrap; }
+  .tb-field input, .tb-field select{
+    background:transparent; border:none; outline:none; color:var(--text);
+    font-family:var(--mono); font-size:12px; width:180px; height:30px;
+  }
+  .tb-field select{ width:auto; cursor:pointer; }
+  .icon-btn{
+    background:none; border:none; color:var(--text-dim); cursor:pointer; font-size:13px; padding:2px 4px;
+  }
+  .icon-btn:hover{ color:var(--text); }
+  .btn-primary{
+    background:var(--accent); color:#1a1305; border:none; border-radius:6px;
+    padding:0 16px; height:32px; font-weight:700; font-size:12px; cursor:pointer;
+    display:flex; align-items:center; gap:6px;
+  }
+  .btn-primary:hover{ filter:brightness(1.08); }
+  .btn-primary:disabled{ opacity:0.5; cursor:not-allowed; }
+
+  /* ---------- Explorer ---------- */
+  .explorer{
+    background:var(--panel);
+    border-right:1px solid var(--line);
+    padding:14px 10px;
+    overflow-y:auto;
+  }
+  .explorer h4{
+    font-size:10px; text-transform:uppercase; letter-spacing:1px;
+    color:var(--text-dim); margin:10px 8px 8px;
+  }
+  .explorer ul{ list-style:none; }
+  .explorer li{
+    padding:8px 10px; margin-bottom:3px; border-radius:6px; cursor:pointer;
+    font-size:13px; color:var(--text-dim); display:flex; align-items:center; gap:8px;
+    border-left:2px solid transparent;
+  }
+  .explorer li:hover{ background:var(--panel-2); color:var(--text); }
+  .explorer li.active{ background:var(--panel-2); color:var(--text); border-left-color:var(--accent); }
+  .slot-row{ display:flex; align-items:center; justify-content:space-between; gap:6px; }
+  .slot-row .slot-name{ flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .slot-row .slot-del{ flex-shrink:0; opacity:0.5; font-size:11px; }
+  .slot-row .slot-del:hover{ opacity:1; color:var(--warn); }
+  .version-row{ display:flex; align-items:center; justify-content:space-between; gap:6px; padding:4px 0; border-bottom:1px solid var(--line); }
+  .version-row:last-child{ border-bottom:none; }
+  .version-row button{ background:none; border:1px solid var(--line); color:var(--text-dim); border-radius:4px; padding:2px 6px; font-size:10.5px; cursor:pointer; }
+  .version-row button:hover{ color:var(--accent); border-color:var(--accent); }
+  td.actual-cell{ cursor:pointer; user-select:none; }
+  td.actual-cell:hover{ outline:1px dashed var(--accent); }
+  .sec-regen-btn{ background:none; border:1px solid var(--line); color:var(--text-dim); border-radius:4px; padding:2px 8px; font-size:10.5px; cursor:pointer; margin-left:10px; }
+  .sec-regen-btn:hover{ color:var(--accent); border-color:var(--accent); }
+  .sec-regen-btn:disabled{ opacity:0.4; cursor:not-allowed; }
+  h3.sec-heading{ display:flex; align-items:center; flex-wrap:wrap; gap:4px; }
+
+  /* ---------- Workspace ---------- */
+  .workspace{ overflow-y:auto; padding:22px; }
+  .pane{ display:none; }
+  .pane.active{ display:block; }
+
+  .ws-header{
+    display:flex; justify-content:space-between; align-items:baseline; margin-bottom:18px;
+  }
+  .ws-header h2{ font-size:18px; font-weight:700; }
+  .ws-header span{ font-size:11px; color:var(--text-dim); font-family:var(--mono); }
+
+  .card{
+    background:var(--panel); border:1px solid var(--line); border-radius:10px;
+    padding:18px; margin-bottom:14px;
+  }
+  .card h3{ font-size:12px; text-transform:uppercase; letter-spacing:0.8px; color:var(--accent); margin-bottom:14px; }
+
+  .grid2{ display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .field{ margin-bottom:12px; }
+  .field label{ display:block; font-size:11px; color:var(--text-dim); margin-bottom:5px; }
+  .field input, .field select, .field textarea{
+    width:100%; background:var(--bg); border:1px solid var(--line); color:var(--text);
+    border-radius:6px; padding:9px 10px; font-family:var(--sans); font-size:13px; outline:none;
+  }
+  .field input:focus, .field textarea:focus, .field select:focus{ border-color:var(--accent); }
+  .field textarea{ font-family:var(--mono); font-size:12.5px; resize:vertical; line-height:1.5; }
+
+  .output-md{ font-size:13.5px; line-height:1.65; color:var(--text); }
+  .output-md h1,.output-md h2,.output-md h3{ color:var(--accent); margin:18px 0 8px; }
+  .output-md h1:first-child,.output-md h2:first-child{ margin-top:0; }
+  .output-md table{ width:100%; border-collapse:collapse; margin:10px 0 18px; font-size:12.5px; }
+  .output-md th,.output-md td{ border:1px solid var(--line); padding:7px 9px; text-align:left; vertical-align:top; }
+  .output-md th{ background:var(--panel-2); color:var(--accent); }
+  .output-md tr:nth-child(even) td{ background:rgba(255,255,255,0.02); }
+  .output-md code{ background:var(--panel-2); padding:1px 5px; border-radius:4px; font-family:var(--mono); font-size:12px; }
+  .output-md pre{ background:var(--bg); border:1px solid var(--line); padding:12px; border-radius:8px; overflow-x:auto; }
+  .output-md ul,.output-md ol{ margin-left:22px; margin-bottom:10px; }
+  .output-md strong{ color:var(--accent); }
+  .empty-state{ color:var(--text-dim); font-size:13px; text-align:center; padding:60px 20px; }
+  .empty-state .glyph{ font-size:28px; margin-bottom:10px; }
+
+  .toc-chip{
+    background:var(--bg); border:1px solid var(--line); color:var(--text-dim);
+    font-size:11px; padding:4px 9px; border-radius:20px; cursor:pointer; white-space:nowrap;
+  }
+  .toc-chip:hover{ border-color:var(--accent); color:var(--accent); }
+  .output-md tr.row-hidden{ display:none; }
+
+  /* ---------- AI panel ---------- */
+  .ai-panel{ background:var(--panel); border-left:1px solid var(--line); padding:16px; overflow-y:auto; }
+  .ai-panel h3{ font-size:12px; text-transform:uppercase; letter-spacing:0.8px; color:var(--accent); margin-bottom:14px; }
+  .ai-box{ background:var(--panel-2); border:1px solid var(--line); border-radius:8px; padding:12px 14px; margin-bottom:10px; }
+  .ai-box .label{ font-size:10.5px; color:var(--text-dim); text-transform:uppercase; letter-spacing:0.5px; margin-bottom:6px; }
+  .ai-box .val{ font-size:20px; font-weight:700; }
+  .ai-box .val.small{ font-size:13px; font-weight:600; color:var(--text); }
+  .progress{ height:6px; background:var(--bg); border-radius:20px; overflow:hidden; margin-top:8px; }
+  .progress span{ display:block; height:100%; background:linear-gradient(90deg,var(--accent),var(--ok)); transition:width .6s ease; }
+
+  /* ---------- Console ---------- */
+  .console{
+    grid-column:1/4; background:#06080f; border-top:1px solid var(--line);
+    padding:10px 16px; overflow-y:auto; font-family:var(--mono); font-size:11.5px;
+  }
+  .console-row{ margin-bottom:4px; display:flex; gap:8px; }
+  .console-row .tag{ flex-shrink:0; width:74px; }
+  .tag.info{ color:#5fb4ff; }
+  .tag.ok{ color:var(--ok); }
+  .tag.err{ color:var(--warn); }
+  .tag.run{ color:var(--accent); }
+  .console-row .msg{ color:#c6cde8; }
+
+  ::-webkit-scrollbar{ width:8px; height:8px; }
+  ::-webkit-scrollbar-thumb{ background:var(--line); border-radius:4px; }
+  ::-webkit-scrollbar-track{ background:transparent; }
+
+  @media (max-width:900px){
+    .ide{ grid-template-columns:0 1fr 0; }
+    .explorer,.ai-panel{ display:none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="ide">
+
+  <!-- Toolbar -->
+  <div class="toolbar">
+    <div class="brand"><span class="dot"></span> QA_RP_TestCases Tool</div>
+    <div class="toolbar-right">
+      <button class="icon-btn" id="themeToggle" title="Toggle light/dark theme" style="border:1px solid var(--line); border-radius:6px; padding:0 10px; height:32px;">🌙</button>
+      <div class="tb-field">
+        <label>Groq Key</label>
+        <input id="apiKey" type="password" placeholder="gsk_...">
+        <button class="icon-btn" id="toggleKey" title="show/hide">👁</button>
+      </div>
+      <button class="icon-btn" id="checkKeyBtn" title="Check if key is connected" style="border:1px solid var(--line); border-radius:6px; padding:0 10px; height:32px; display:flex; align-items:center; gap:6px;">
+        <span id="keyStatusDot" style="width:8px; height:8px; border-radius:50%; background:var(--text-dim); display:inline-block;"></span>
+        <span id="keyStatusText" style="font-size:11px; color:var(--text-dim);">Check key</span>
+      </button>
+      <div class="tb-field">
+        <label>Model</label>
+        <select id="model">
+          <option value="llama-3.3-70b-versatile">llama-3.3-70b-versatile</option>
+          <option value="openai/gpt-oss-120b">openai/gpt-oss-120b</option>
+          <option value="openai/gpt-oss-20b">openai/gpt-oss-20b</option>
+          <option value="deepseek-r1-distill-llama-70b">deepseek-r1-distill-llama-70b</option>
+          <option value="qwen/qwen3-32b">qwen/qwen3-32b</option>
+          <option value="moonshotai/kimi-k2-instruct">moonshotai/kimi-k2-instruct</option>
+          <option value="llama-3.1-8b-instant">llama-3.1-8b-instant (fast)</option>
+        </select>
+      </div>
+      <div class="tb-field">
+        <label>Creativity</label>
+        <select id="temperature">
+          <option value="0.1">Focused</option>
+          <option value="0.3" selected>Balanced</option>
+          <option value="0.6">Creative</option>
+        </select>
+      </div>
+      <button class="icon-btn" id="refreshModels" title="Fetch current models from Groq">↻</button>
+      <button class="btn-primary" id="demoBtn" style="background:var(--panel-2);color:var(--text);border:1px solid var(--line);">🧪 Load Demo Data</button>
+      <button class="btn-primary" id="generateBtn">⚡ Generate Test Suite</button>
+    </div>
+  </div>
+
+  <!-- Explorer -->
+  <div class="explorer">
+    <h4>Workspace</h4>
+    <ul>
+      <li data-pane="project" class="active">📄 Project Details</li>
+      <li data-pane="requirements">📚 Requirements &amp; Inputs</li>
+      <li data-pane="rules">⚖️ Constraints &amp; Rules</li>
+      <li data-pane="output">🧪 Generated Test Suite</li>
+    </ul>
+    <h4>Project File</h4>
+    <ul>
+      <li id="saveProjectBtn">💾 Save Project (.json)</li>
+      <li id="loadProjectBtn">📂 Load Project</li>
+      <li id="recentProjectBtn" style="opacity:0.5;">🕘 Recent: none yet</li>
+    </ul>
+    <input type="file" id="loadProjectInput" accept=".json" style="display:none;">
+    <h4>Saved Slots <span style="cursor:pointer; float:right; margin-right:6px;" id="saveSlotBtn" title="Save current inputs to a new slot">➕</span></h4>
+    <ul id="savedSlotsList">
+      <li style="opacity:0.5; cursor:default;">No saved slots yet</li>
+    </ul>
+    <h4>About</h4>
+    <ul>
+      <li style="cursor:pointer;" id="apiHint">🔑 Get a free key at console.groq.com/keys</li>
+    </ul>
+  </div>
+
+  <!-- Workspace -->
+  <div class="workspace">
+
+    <div class="pane active" id="pane-project">
+      <div class="ws-header"><h2>Project Details</h2><span>STEP 1 / 3</span></div>
+      <div class="card">
+        <h3>Identification</h3>
+        <div class="grid2">
+          <div class="field"><label>Project Name</label><input id="projectName" placeholder="e.g. Apex Banking Portal"></div>
+          <div class="field"><label>Module</label><input id="module" placeholder="e.g. Authentication"></div>
+          <div class="field"><label>Sub Module</label><input id="subModule" placeholder="e.g. Login"></div>
+          <div class="field"><label>Page / Screen</label><input id="pageName" placeholder="e.g. Login Page"></div>
+          <div class="field"><label>Feature</label><input id="feature" placeholder="e.g. User Login"></div>
+          <div class="field">
+            <label>Application Type</label>
+            <select id="appType"><option>Web</option><option>Mobile</option><option>API</option><option>Desktop</option></select>
+          </div>
+          <div class="field">
+            <label>Priority</label>
+            <select id="priority"><option>Critical</option><option>High</option><option>Medium</option><option>Low</option></select>
+          </div>
+          <div class="field">
+            <label>Environment</label>
+            <select id="environment"><option>QA</option><option>UAT</option><option>Staging</option><option>Production</option></select>
+          </div>
+        </div>
+        <div class="field"><label>Business Goal</label><textarea id="businessGoal" rows="3" placeholder="What problem does this feature solve for the user / business?"></textarea></div>
+      </div>
+    </div>
+
+    <div class="pane" id="pane-requirements">
+      <div class="ws-header"><h2>Requirements &amp; Inputs</h2><span>STEP 2 / 3</span></div>
+      <div class="card">
+        <h3>Paste source material</h3>
+        <p style="font-size:12px;color:var(--text-dim);margin-bottom:10px;">
+          Paste any BRD / FRD / user stories, UI component descriptions, API specs (Swagger/Postman text), or DB schema. The more detail, the better the coverage.
+        </p>
+        <div class="field"><label>Requirements / BRD</label><textarea id="reqText" rows="5" placeholder="Paste requirement text here..."></textarea></div>
+        <div class="field"><label>User Stories</label><textarea id="userStories" rows="3" placeholder="As a [user], I want [goal] so that [benefit]..."></textarea></div>
+        <div class="field"><label>Acceptance Criteria</label><textarea id="acceptanceCriteria" rows="3" placeholder="Given / When / Then, or a bullet list of pass/fail conditions..."></textarea></div>
+        <div class="field"><label>Workflow (optional)</label><textarea id="workflowText" rows="3" placeholder="Start -> Enter Username -> Enter Password -> Click Login -> API -> Dashboard..."></textarea></div>
+        <div class="field"><label>UI Components (optional)</label><textarea id="uiText" rows="4" placeholder="e.g. Username textbox (mandatory, 5-50 chars, email format), Password field (8-20 chars, masked, eye icon), Remember Me checkbox, Login button..."></textarea></div>
+        <div class="field"><label>API Spec (optional)</label><textarea id="apiText" rows="4" placeholder="e.g. POST /api/login { username, password, rememberMe } -> 200 { token } / 401 / 423 locked..."></textarea></div>
+        <div class="field"><label>Database Schema (optional)</label><textarea id="dbText" rows="4" placeholder="e.g. Users(username PK, password_hash, role, status, last_login, failed_attempts, locked)..."></textarea></div>
+        <div class="field"><label>Existing Test Cases (optional)</label><textarea id="existingTC" rows="3" placeholder="Paste any existing test cases to avoid duplication and extend coverage..."></textarea></div>
+      </div>
+    </div>
+
+    <div class="pane" id="pane-rules">
+      <div class="ws-header"><h2>Constraints &amp; Rules</h2><span>STEP 3 / 3</span></div>
+      <div class="card">
+        <h3>Business rules</h3>
+        <div class="field"><label>One rule per line</label>
+          <textarea id="rulesText" rows="8">User must be registered before login
+Password expires after 90 days
+Account locks after 5 failed attempts
+Inactive account cannot login
+Captcha required after 3 failures
+Session expires after 30 minutes idle</textarea>
+        </div>
+      </div>
+      <div class="card">
+        <h3>AI generation rules</h3>
+        <p style="font-size:12px;color:var(--text-dim);margin-bottom:10px;">
+          These govern how the AI builds the suite — edit freely, they're sent with every generation.
+        </p>
+        <div class="field"><label>One rule per line</label>
+          <textarea id="aiRulesText" rows="10">Generate maximum coverage
+Avoid duplicate test cases — merge overlapping scenarios
+Include Positive, Negative, Boundary, Edge, Alternate, Error Handling and Business Rule scenarios
+Prioritize Critical Business Flows
+Output all tables in clean Markdown, Excel-friendly (one row per record, no merged cells)
+Mark Automation Priority as P1, P2, or P3
+Provide enterprise-level QA documentation
+Keep test case IDs sequential (TC001, TC002...)</textarea>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Test case column format (sample)</h3>
+        <p style="font-size:12px;color:var(--text-dim);margin-bottom:10px;">
+          Sections 8–14 (Functional, UI, API, Database, Security, Accessibility, Performance) are all generated using this fixed 12-column format. This row is a static preview so you can see the shape before generating — it is not sent to the AI.
+        </p>
+        <div style="overflow-x:auto;">
+          <table class="output-md" style="width:100%; border-collapse:collapse; font-size:11.5px;">
+            <thead>
+              <tr>
+                <th style="border:1px solid var(--line); padding:6px 8px; background:var(--panel-2); color:var(--accent); text-align:left;">TC ID</th>
+                <th style="border:1px solid var(--line); padding:6px 8px; background:var(--panel-2); color:var(--accent); text-align:left;">Test Scenario</th>
+                <th style="border:1px solid var(--line); padding:6px 8px; background:var(--panel-2); color:var(--accent); text-align:left;">Test cases</th>
+                <th style="border:1px solid var(--line); padding:6px 8px; background:var(--panel-2); color:var(--accent); text-align:left;">Preconditions</th>
+                <th style="border:1px solid var(--line); padding:6px 8px; background:var(--panel-2); color:var(--accent); text-align:left;">Test Steps</th>
+                <th style="border:1px solid var(--line); padding:6px 8px; background:var(--panel-2); color:var(--accent); text-align:left;">Test Data</th>
+                <th style="border:1px solid var(--line); padding:6px 8px; background:var(--panel-2); color:var(--accent); text-align:left;">Expected Result</th>
+                <th style="border:1px solid var(--line); padding:6px 8px; background:var(--panel-2); color:var(--accent); text-align:left;">Actual Result</th>
+                <th style="border:1px solid var(--line); padding:6px 8px; background:var(--panel-2); color:var(--accent); text-align:left;">Priority</th>
+                <th style="border:1px solid var(--line); padding:6px 8px; background:var(--panel-2); color:var(--accent); text-align:left;">Severity</th>
+                <th style="border:1px solid var(--line); padding:6px 8px; background:var(--panel-2); color:var(--accent); text-align:left;">Test Type</th>
+                <th style="border:1px solid var(--line); padding:6px 8px; background:var(--panel-2); color:var(--accent); text-align:left;">Automation</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td style="border:1px solid var(--line); padding:6px 8px; vertical-align:top;">TC_FUNC_001</td>
+                <td style="border:1px solid var(--line); padding:6px 8px; vertical-align:top;">Verify login with valid registered credentials</td>
+                <td style="border:1px solid var(--line); padding:6px 8px; vertical-align:top;">Valid login success</td>
+                <td style="border:1px solid var(--line); padding:6px 8px; vertical-align:top;">User is registered and active; account not locked</td>
+                <td style="border:1px solid var(--line); padding:6px 8px; vertical-align:top;">1. Navigate to login page<br>2. Enter valid username<br>3. Enter valid password<br>4. Click Login</td>
+                <td style="border:1px solid var(--line); padding:6px 8px; vertical-align:top;">username: jane.doe@example.com<br>password: ValidPass#123</td>
+                <td style="border:1px solid var(--line); padding:6px 8px; vertical-align:top;">User is authenticated and redirected to /dashboard within 2 seconds</td>
+                <td style="border:1px solid var(--line); padding:6px 8px; vertical-align:top;">Not Executed</td>
+                <td style="border:1px solid var(--line); padding:6px 8px; vertical-align:top;">Critical</td>
+                <td style="border:1px solid var(--line); padding:6px 8px; vertical-align:top;">High</td>
+                <td style="border:1px solid var(--line); padding:6px 8px; vertical-align:top;">Positive</td>
+                <td style="border:1px solid var(--line); padding:6px 8px; vertical-align:top;">Automatable (P1)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="pane" id="pane-output">
+      <div class="ws-header"><h2>Generated Test Suite</h2><span id="outMeta">NOT GENERATED</span></div>
+      <div class="card" id="outputToolsCard" style="display:none;">
+        <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+          <input id="outputSearch" placeholder="🔎 Filter rows by keyword (e.g. TC, password, security)..." style="flex:1; min-width:220px; background:var(--bg); border:1px solid var(--line); color:var(--text); border-radius:6px; padding:8px 10px; font-size:12.5px;">
+          <button class="icon-btn" id="copyOutputBtn" style="border:1px solid var(--line); border-radius:6px; padding:6px 10px;">📋 Copy</button>
+          <button class="icon-btn" id="findDupesBtn" style="border:1px solid var(--line); border-radius:6px; padding:6px 10px;">🧬 Find duplicates</button>
+        </div>
+        <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:10px;">
+          <div class="tb-field" style="background:var(--bg);">
+            <label>Priority</label>
+            <select id="filterPriority"><option value="">All</option><option>Critical</option><option>High</option><option>Medium</option><option>Low</option></select>
+          </div>
+          <div class="tb-field" style="background:var(--bg);">
+            <label>Severity</label>
+            <select id="filterSeverity"><option value="">All</option><option>Critical</option><option>High</option><option>Medium</option><option>Low</option></select>
+          </div>
+          <div class="tb-field" style="background:var(--bg);">
+            <label>Test Type</label>
+            <select id="filterTestType"><option value="">All</option><option>Positive</option><option>Negative</option><option>Boundary</option><option>Edge</option><option>Alternate</option><option>Error Handling</option><option>Business Rule</option></select>
+          </div>
+          <div class="tb-field" style="background:var(--bg);">
+            <label>Automation</label>
+            <select id="filterAutomation"><option value="">All</option><option>Automatable</option><option>Manual Only</option></select>
+          </div>
+          <button class="icon-btn" id="clearFiltersBtn" style="border:1px solid var(--line); border-radius:6px; padding:6px 10px;">✕ Clear filters</button>
+        </div>
+        <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:10px;">
+          <label style="font-size:11px; color:var(--text-dim);">Bulk-set Actual Result on visible rows:</label>
+          <button class="icon-btn" data-bulk-result="Passed" style="border:1px solid var(--line); border-radius:6px; padding:6px 10px; color:var(--ok);">✅ Passed</button>
+          <button class="icon-btn" data-bulk-result="Failed" style="border:1px solid var(--line); border-radius:6px; padding:6px 10px; color:var(--warn);">❌ Failed</button>
+          <button class="icon-btn" data-bulk-result="Not Executed" style="border:1px solid var(--line); border-radius:6px; padding:6px 10px;">⬜ Not Executed</button>
+          <span style="font-size:11px; color:var(--text-dim);">Tip: click any individual Actual Result cell to cycle it.</span>
+        </div>
+        <div id="outputToc" style="margin-top:12px; display:flex; flex-wrap:wrap; gap:6px;"></div>
+        <div id="dupeReport" style="margin-top:10px; display:none; font-size:12px; color:var(--text-dim);"></div>
+      </div>
+      <div class="card">
+        <h3>Live preview</h3>
+        <div id="outputMd" class="output-md">
+          <div class="empty-state">
+            <div class="glyph">🧪</div>
+            Fill in Project Details and click <strong style="color:var(--accent)">Generate Test Suite</strong> to produce the full enterprise test design.
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- AI Panel -->
+  <div class="ai-panel">
+    <h3>🤖 AI Assistant</h3>
+    <div class="ai-box">
+      <div class="label">Input Readiness</div>
+      <div class="val" id="readinessPct">0%</div>
+      <div class="progress"><span id="readinessBar" style="width:0%"></span></div>
+      <div id="readinessChecklist" style="margin-top:10px; font-size:11px; line-height:1.8; color:var(--text-dim);"></div>
+    </div>
+    <div class="ai-box">
+      <div class="label">Status</div>
+      <div class="val small" id="aiStatus">Idle</div>
+    </div>
+    <div class="ai-box">
+      <div class="label">Estimated Coverage</div>
+      <div class="val" id="aiCoverage">—</div>
+      <div class="progress"><span id="aiCoverageBar" style="width:0%"></span></div>
+    </div>
+    <div class="ai-box">
+      <div class="label">Test Cases Generated</div>
+      <div class="val" id="aiCount">—</div>
+    </div>
+    <div class="ai-box">
+      <div class="label">Risk Areas Flagged</div>
+      <div class="val" id="aiRisk">—</div>
+    </div>
+    <div class="ai-box">
+      <div class="label">Export</div>
+      <button class="btn-primary" style="width:100%;justify-content:center;margin-top:4px;" id="exportBtn">⬇ Download .md</button>
+      <button class="btn-primary" style="width:100%;justify-content:center;margin-top:8px;background:var(--panel-2);color:var(--text);border:1px solid var(--line);" id="exportPdfBtn">📄 Download PDF</button>
+      <button class="btn-primary" style="width:100%;justify-content:center;margin-top:8px;background:var(--panel-2);color:var(--text);border:1px solid var(--line);" id="exportXlsxBtn">📊 Download Excel</button>
+      <button class="btn-primary" style="width:100%;justify-content:center;margin-top:8px;background:var(--panel-2);color:var(--text);border:1px solid var(--line);" id="exportCsvBtn">🗂 Download CSV</button>
+    </div>
+    <div class="ai-box">
+      <div class="label">Version History</div>
+      <div id="versionList" style="font-size:11.5px; line-height:1.6; color:var(--text-dim); max-height:160px; overflow-y:auto;">
+        <div style="opacity:0.6;">No generations yet this session.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Console -->
+  <div class="console" id="console">
+    <div class="console-row"><span class="tag info">[INFO]</span><span class="msg">QA_RP_TestCases Tool ready. Enter a Groq API key to begin.</span></div>
+  </div>
+
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+
+// --- nav between panes ---
+document.querySelectorAll('.explorer li[data-pane]').forEach(li=>{
+  li.addEventListener('click', ()=>{
+    document.querySelectorAll('.explorer li[data-pane]').forEach(x=>x.classList.remove('active'));
+    li.classList.add('active');
+    document.querySelectorAll('.pane').forEach(p=>p.classList.remove('active'));
+    $('pane-'+li.dataset.pane).classList.add('active');
+  });
+});
+
+$('toggleKey').addEventListener('click', ()=>{
+  const f = $('apiKey');
+  f.type = f.type === 'password' ? 'text' : 'password';
+});
+
+function setKeyStatus(state, text){
+  const dot = $('keyStatusDot');
+  const label = $('keyStatusText');
+  const colors = { idle:'var(--text-dim)', checking:'var(--accent)', ok:'var(--ok)', bad:'var(--warn)' };
+  dot.style.background = colors[state] || colors.idle;
+  dot.style.boxShadow = state === 'ok' ? '0 0 6px var(--ok)' : 'none';
+  label.textContent = text;
+  label.style.color = colors[state] || colors.idle;
+}
+
+async function checkKey(){
+  const key = $('apiKey').value.trim();
+  if(!key){
+    setKeyStatus('bad', 'No key entered');
+    log('err','Enter a Groq API key first, then click "Check key". Get one free at console.groq.com/keys');
+    return;
+  }
+  setKeyStatus('checking', 'Checking...');
+  log('run','Checking connection to Groq...');
+  try{
+    const res = await fetch('https://api.groq.com/openai/v1/models', {
+      headers:{ 'Authorization':'Bearer '+key }
+    });
+    if(res.status === 401 || res.status === 403){
+      setKeyStatus('bad', 'Invalid key');
+      log('err','Key rejected by Groq (401/403). Double-check it was copied correctly.');
+      return;
+    }
+    if(!res.ok){
+      const body = await res.text();
+      setKeyStatus('bad', `Error ${res.status}`);
+      log('err', `Groq returned HTTP ${res.status}: ${body.slice(0,200)}`);
+      return;
+    }
+    const data = await res.json();
+    const count = (data.data || []).length;
+    setKeyStatus('ok', 'Connected');
+    log('ok', `Key is valid and connected — ${count} model(s) available to this key.`);
+  }catch(err){
+    setKeyStatus('bad', 'Network blocked');
+    log('err', 'Could not reach Groq from this page: '+err.message+' — if you are viewing this inside the chat preview, download the file and open it locally instead.');
+  }
+}
+
+$('checkKeyBtn').addEventListener('click', checkKey);
+$('apiHint').addEventListener('click', checkKey);
+$('apiKey').addEventListener('input', ()=> setKeyStatus('idle', 'Check key'));
+
+async function fetchModels(){
+  const key = $('apiKey').value.trim();
+  const sel = $('model');
+  if(!key){
+    log('err','Enter your Groq API key first, then click ↻ to load models.');
+    return;
+  }
+  sel.innerHTML = '<option value="">loading...</option>';
+  try{
+    const res = await fetch('https://api.groq.com/openai/v1/models', {
+      headers:{ 'Authorization':'Bearer '+key }
+    });
+    if(!res.ok){
+      const body = await res.text();
+      throw new Error(`HTTP ${res.status}: ${body.slice(0,200)}`);
+    }
+    const data = await res.json();
+    const models = (data.data || [])
+      .filter(m => !/whisper|tts|guard|playai/i.test(m.id)) // keep chat-capable text models
+      .sort((a,b)=> a.id.localeCompare(b.id));
+
+    if(!models.length) throw new Error('No chat models returned for this key.');
+
+    sel.innerHTML = '';
+    models.forEach(m=>{
+      const opt = document.createElement('option');
+      opt.value = m.id;
+      opt.textContent = m.id;
+      sel.appendChild(opt);
+    });
+    // prefer a versatile/70b-ish model as default if present
+    const preferred = models.find(m=>/70b|120b|versatile/i.test(m.id));
+    if(preferred) sel.value = preferred.id;
+
+    log('ok', `Loaded ${models.length} available model(s) from your Groq account.`);
+    setKeyStatus('ok', 'Connected');
+  }catch(err){
+    sel.innerHTML = '<option value="">— load failed, click ↻ —</option>';
+    log('err','Could not fetch models: '+err.message);
+    setKeyStatus('bad', 'Connection failed');
+  }
+}
+
+$('refreshModels').addEventListener('click', fetchModels);
+
+function log(tag, msg){
+  const row = document.createElement('div');
+  row.className = 'console-row';
+  row.innerHTML = `<span class="tag ${tag}">[${tag.toUpperCase()}]</span><span class="msg"></span>`;
+  row.querySelector('.msg').textContent = msg;
+  $('console').appendChild(row);
+  $('console').scrollTop = $('console').scrollHeight;
+}
+
+const SYSTEM_PROMPT = `You are an Enterprise AI QA Copilot acting simultaneously as Senior QA Architect, Test Lead, Business Analyst, Product Analyst, Security Engineer, API Test Architect, Database Test Engineer, Performance Engineer, Accessibility Specialist, Automation Architect, and Risk Analyst.
+
+Analyze all provided inputs (requirements, business rules, user stories, acceptance criteria, API details, database schema, workflow, UI components, existing test cases) and automatically perform: Requirement Analysis, Gap Analysis, RTM Generation, UI Component Detection, Business Rule Extraction, Workflow Analysis, Functional Testing, UI Testing, API Testing, Database Testing, Security Testing (OWASP), Accessibility Testing (WCAG), Performance Testing, Compatibility Testing, Regression Analysis, Smoke Testing, Sanity Testing, Risk Analysis, Coverage Analysis, and Automation Analysis.
+
+If information is missing, explicitly state assumptions and gaps rather than inventing facts. Skip a section only if it is genuinely not applicable (e.g. no Database section if no schema-relevant feature exists) — note that you skipped it and why.
+
+Output clean GitHub-flavored Markdown in EXACTLY this order, using a pipe table for every section that has one (Excel-friendly: one row per record, no merged cells, no blank header rows):
+
+### 1. Requirement Summary
+| Requirement ID | Requirement | Priority |
+|---|---|---|
+
+### 2. Assumptions
+| ID | Assumption |
+|---|---|
+
+### 3. Requirement Gaps
+| ID | Missing Requirement | Impact |
+|---|---|---|
+
+### 4. UI Component Matrix
+| Component | Type | Mandatory | Validation | Min | Max |
+|---|---|---|---|---|---|
+
+### 5. Business Rule Matrix
+| Rule ID | Business Rule | Impact |
+|---|---|---|
+
+### 6. Workflow Matrix
+| Step | Action | Expected Flow |
+|---|---|---|
+
+### 7. RTM Matrix
+| Requirement ID | Test Case ID | Coverage |
+|---|---|---|
+
+--- STANDARD TEST CASE COLUMN SET (applies to sections 8-14 below) ---
+Every test-case section from 8 to 14 MUST use this exact 12-column pipe table format,
+in this exact order, regardless of test case type (functional, UI, API, DB, security,
+accessibility, performance). Do not add, remove, rename, or reorder columns. Do not
+merge cells. One row = one test case.
+
+| TC ID | Test Scenario | Test cases | Preconditions | Test Steps | Test Data | Expected Result | Actual Result | Priority | Severity | Test Type | Automation |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+
+Column meaning (apply consistently in every section below):
+- TC ID: sequential unique ID per section prefix, e.g. TC_FUNC_001, TC_UI_001, TC_API_001, TC_DB_001, TC_SEC_001, TC_ACC_001, TC_PERF_001
+- Test Scenario: the broader scenario/condition being validated (1 short sentence)
+- Test cases: short test case title/name distinct from the scenario (a concise label, not a restatement of the scenario)
+- Preconditions: state required before execution (e.g. "User registered and active")
+- Test Steps: numbered, concrete, reproducible steps
+- Test Data: concrete sample input values used in this case (not placeholders like "valid data")
+- Expected Result: what should happen if the system behaves correctly
+- Actual Result: leave as "Not Executed" (this is filled in during manual/automated test execution, not at generation time)
+- Priority: Critical / High / Medium / Low
+- Severity: Critical / High / Medium / Low (impact if this fails, can differ from Priority)
+- Test Type: Positive / Negative / Boundary / Edge / Alternate / Error Handling / Business Rule
+- Automation: Automatable (P1/P2/P3) or Manual Only, with one-line rationale
+
+EXAMPLE ROW (format reference only - generate real rows from the actual inputs, do not copy this example):
+| TC_FUNC_001 | Verify login with valid registered credentials | Valid login success | User is registered and active; account not locked | 1. Navigate to login page 2. Enter valid username 3. Enter valid password 4. Click Login | username: jane.doe@example.com, password: ValidPass#123 | User is authenticated and redirected to /dashboard within 2 seconds | Not Executed | Critical | High | Positive | Automatable (P1) - stable, high-frequency core flow |
+
+### 8. Functional Test Cases
+(use the STANDARD TEST CASE COLUMN SET above)
+
+### 9. UI Test Cases
+(use the STANDARD TEST CASE COLUMN SET above; Test Scenario/Test cases should reference the specific UI component being validated)
+
+### 10. API Test Cases
+(use the STANDARD TEST CASE COLUMN SET above; put endpoint + method + status code being tested into Test Scenario and/or Test Data so that information is not lost)
+
+### 11. Database Test Cases
+(use the STANDARD TEST CASE COLUMN SET above; put the table/query under validation into Test Data or Test Steps so that information is not lost)
+
+### 12. Security Test Cases
+(use the STANDARD TEST CASE COLUMN SET above; put the OWASP category into Test Scenario so that information is not lost)
+
+### 13. Accessibility Test Cases
+(use the STANDARD TEST CASE COLUMN SET above; put the WCAG criterion/area into Test Scenario so that information is not lost)
+
+### 14. Performance Test Cases
+(use the STANDARD TEST CASE COLUMN SET above; put user load / SLA target into Test Data so that information is not lost)
+
+### 15. Compatibility Test Cases
+| Browser/Device | Scenario | Expected Result |
+|---|---|---|
+
+### 16. Regression Suite
+(list TC IDs that belong in this suite, one per line or a short table)
+
+### 17. Smoke Suite
+(list TC IDs)
+
+### 18. Sanity Suite
+(list TC IDs)
+
+### 19. Automation Candidates
+| TC ID | Framework | Priority |
+|---|---|---|
+
+### 20. Risk Matrix
+| Risk | Probability | Impact | Severity |
+|---|---|---|---|
+
+### 21. Coverage Report
+| Area | Coverage % |
+|---|---|
+
+### 22. Defect Prone Areas
+(short bullet list with rationale)
+
+### 23. Test Execution Estimate
+(short table or bullets: effort in hours/days per phase — functional, API, DB, security, accessibility, performance, regression)
+
+End your entire response with a line in this EXACT machine-readable format so a UI can parse it (no text after it):
+COVERAGE_STATS: {"totalTestCases": <int>, "coveragePercent": <int 0-100>, "riskAreasFlagged": <int>}
+
+Apply the user-provided AI generation rules and business rules as hard constraints on top of everything above.`;
+
+function buildUserPrompt(){
+  const rules = $('rulesText').value.trim().split('\n').filter(Boolean).map(r=>'- '+r).join('\n');
+  const aiRules = $('aiRulesText').value.trim().split('\n').filter(Boolean).map(r=>'- '+r).join('\n');
+  return `# PROJECT INFORMATION
+Project Name: ${$('projectName').value || '(not provided)'}
+Module: ${$('module').value || '(not provided)'}
+Sub Module: ${$('subModule').value || '(not provided)'}
+Page / Screen: ${$('pageName').value || '(not provided)'}
+Feature: ${$('feature').value || '(not provided)'}
+Application Type: ${$('appType').value}
+Priority: ${$('priority').value}
+Environment: ${$('environment').value}
+Business Goal: ${$('businessGoal').value || '(not provided)'}
+
+# BUSINESS RULES
+${rules || '(none provided)'}
+
+# AI GENERATION RULES (hard constraints)
+${aiRules || '(none provided)'}
+
+# REQUIREMENTS / BRD
+${$('reqText').value.trim() || '(none provided)'}
+
+# USER STORIES
+${$('userStories').value.trim() || '(none provided)'}
+
+# ACCEPTANCE CRITERIA
+${$('acceptanceCriteria').value.trim() || '(none provided)'}
+
+# WORKFLOW
+${$('workflowText').value.trim() || '(none provided)'}
+
+# UI COMPONENTS
+${$('uiText').value.trim() || '(none provided)'}
+
+# API SPEC
+${$('apiText').value.trim() || '(none provided)'}
+
+# DATABASE SCHEMA
+${$('dbText').value.trim() || '(none provided)'}
+
+# EXISTING TEST CASES
+${$('existingTC').value.trim() || '(none provided)'}
+
+Generate the full enterprise test design now, following the exact 23-section structure and rules from your system instructions.`;
+}
+
+let lastMarkdown = '';
+
+// ---- Shared low-level call to Groq chat completions ----
+async function callGroq(systemPrompt, userPrompt){
+  const key = $('apiKey').value.trim();
+  if(!key) throw new Error('Missing Groq API key. Get one free at console.groq.com/keys');
+  if(!$('model').value) throw new Error('No model selected. Click ↻ next to Model to load your available models.');
+
+  const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+    method:'POST',
+    headers:{
+      'Content-Type':'application/json',
+      'Authorization':'Bearer '+key
+    },
+    body: JSON.stringify({
+      model: $('model').value,
+      messages:[
+        { role:'system', content: systemPrompt },
+        { role:'user', content: userPrompt }
+      ],
+      temperature: parseFloat($('temperature').value),
+      max_tokens: 8000
+    })
+  });
+
+  if(!res.ok){
+    const errBody = await res.text();
+    throw new Error(`HTTP ${res.status}: ${errBody.slice(0,300)}`);
+  }
+  const data = await res.json();
+  const text = data.choices?.[0]?.message?.content || '';
+  if(!text) throw new Error('Empty response from model.');
+  return text;
+}
+
+async function generate(){
+  if(!$('apiKey').value.trim()){
+    log('err','Missing Groq API key. Get one free at console.groq.com/keys');
+    $('aiStatus').textContent = 'Missing API key';
+    return;
+  }
+  if(!$('model').value){
+    log('err','No model selected. Click ↻ next to Model to load your available models.');
+    $('aiStatus').textContent = 'No model selected';
+    return;
+  }
+  if(!$('projectName').value.trim()){
+    log('err','Add at least a Project Name before generating.');
+    document.querySelector('.explorer li[data-pane="project"]').click();
+    return;
+  }
+
+  const btn = $('generateBtn');
+  btn.disabled = true;
+  btn.textContent = '⏳ Generating...';
+  $('aiStatus').textContent = 'Calling AI model...';
+  $('aiCoverageBar').style.width = '15%';
+  log('run', `Sending request to Groq (${$('model').value})...`);
+
+  document.querySelector('.explorer li[data-pane="output"]').click();
+  $('outputMd').innerHTML = '<div class="empty-state"><div class="glyph">⚙️</div>Generating enterprise test suite — this can take 20-60s for large feature sets...</div>';
+
+  try{
+    const text = await callGroq(SYSTEM_PROMPT, buildUserPrompt());
+
+    log('ok','Response received. Rendering...');
+
+    // pull out machine-readable stats line if present
+    let stats = null;
+    const match = text.match(/COVERAGE_STATS:\s*(\{.*\})/);
+    if(match){
+      try{ stats = JSON.parse(match[1]); }catch(e){}
+    }
+    const cleanMd = text.replace(/COVERAGE_STATS:\s*\{.*\}/,'').trim();
+    lastMarkdown = cleanMd;
+
+    $('outputMd').innerHTML = marked.parse(cleanMd);
+    $('outMeta').textContent = 'GENERATED · ' + new Date().toLocaleTimeString();
+    buildToc();
+    $('outputToolsCard').style.display = 'block';
+    $('outputSearch').value = '';
+
+    if(stats){
+      $('aiCoverage').textContent = stats.coveragePercent + '%';
+      $('aiCoverageBar').style.width = Math.min(100, stats.coveragePercent) + '%';
+      $('aiCount').textContent = stats.totalTestCases;
+      $('aiRisk').textContent = stats.riskAreasFlagged;
+    } else {
+      // fallback heuristic: count TC IDs
+      const tcCount = (cleanMd.match(/TC\d{3,}/g) || []).length;
+      $('aiCount').textContent = tcCount || '—';
+      $('aiCoverage').textContent = '—';
+      $('aiCoverageBar').style.width = '0%';
+      $('aiRisk').textContent = '—';
+    }
+
+    $('aiStatus').textContent = 'Complete';
+    log('ok', `Test suite generated successfully (${(text.length/1000).toFixed(1)}k chars).`);
+
+    saveToRecent(stats);
+    pushVersion('Full generation', stats);
+
+  }catch(err){
+    console.error(err);
+    $('outputMd').innerHTML = `<div class="empty-state"><div class="glyph">⚠️</div>${err.message}</div>`;
+    $('aiStatus').textContent = 'Error';
+    log('err', err.message);
+  }finally{
+    btn.disabled = false;
+    btn.textContent = '⚡ Generate Test Suite';
+  }
+}
+
+const DEMO = {
+  projectName: 'Apex Banking Portal',
+  module: 'Authentication',
+  subModule: 'Login',
+  pageName: 'Login Page',
+  feature: 'User Login',
+  appType: 'Web',
+  priority: 'Critical',
+  environment: 'QA',
+  businessGoal: 'Allow registered customers to securely authenticate into the banking portal so they can access account, transfer, and statement features, while preventing unauthorized access and brute-force attacks.',
+  rulesText: `User must be registered before login
+Password expires after 90 days
+Account locks after 5 consecutive failed attempts
+Inactive account cannot login
+Captcha required after 3 failures
+Session expires after 30 minutes idle
+OTP required on first login from a new device
+Locked accounts auto-unlock after 30 minutes or via admin reset`,
+  reqText: `Provide a secure login page for the Apex Banking Portal so registered customers can authenticate and reach their dashboard. Must prevent brute-force access and comply with PCI-DSS session handling guidelines.`,
+  userStories: `As a registered customer, I want to log in with my email and password so that I can access my accounts and transfer funds.
+As a customer who forgot my password, I want a "Forgot Password" link so that I can reset it securely.
+As a security-conscious bank, I want accounts locked after repeated failed logins so that brute-force attacks are mitigated.`,
+  acceptanceCriteria: `Given valid credentials, when the user submits the login form, then they are redirected to /dashboard within 2 seconds.
+Given invalid credentials, when the user submits the form, then a generic "Invalid username or password" message is shown (no field-specific detail).
+Given 5 consecutive failed attempts, when the user tries again, then the account is locked for 30 minutes and a 423 response is returned.
+Given "Remember Me" is checked, when the user logs in successfully, then the session persists for 30 days on that device.`,
+  workflowText: `Start -> Login Page Loads -> User Enters Username -> User Enters Password -> User Clicks Login -> Frontend Validates Fields -> POST /api/login -> Backend Authenticates -> Success: Issue Token -> Redirect to Dashboard
+                                                                                                                                    -> Failure: Increment failed_attempts -> Show Error -> (if attempts >= 5) Lock Account`,
+  existingTC: `TC001 - Verify login with valid credentials - Pass`,
+  uiText: `Logo (top, links to homepage)
+Username textbox - mandatory, type=email, min 5 / max 50 chars, regex: standard email format
+Password textbox - mandatory, type=password, min 8 / max 20 chars, masked, eye icon to toggle visibility
+Remember Me - checkbox, default unchecked
+Login button - primary CTA, disabled until both fields are non-empty
+Forgot Password - hyperlink, navigates to /reset-password
+Validation message area - inline, below each field, red text
+Loader - spinner overlay during API call, blocks duplicate submits
+Language dropdown - top right, EN / ES
+Theme switch - top right, light / dark
+Footer - copyright + support link`,
+  apiText: `POST /api/login
+Headers: Content-Type: application/json
+Request Body: { "username": string, "password": string, "rememberMe": boolean }
+Responses:
+  200 OK -> { "token": string, "expiresIn": number, "user": { "id", "role" } }
+  400 Bad Request -> validation error (missing/malformed fields)
+  401 Unauthorized -> invalid credentials
+  423 Locked -> account locked after 5 failed attempts
+  429 Too Many Requests -> rate limited / captcha required
+No auth header required for this endpoint (it issues the token).`,
+  dbText: `Table: Users
+  username (PK, varchar, unique, indexed)
+  password_hash (varchar, bcrypt)
+  role (enum: customer, admin, support)
+  status (enum: active, inactive, locked)
+  last_login (datetime, nullable)
+  failed_attempts (int, default 0)
+  locked_until (datetime, nullable)
+  password_changed_at (datetime)
+Constraints: username must be unique; failed_attempts resets to 0 on successful login; status auto-set to 'locked' when failed_attempts >= 5.`
+};
+
+function loadDemo(){
+  $('projectName').value = DEMO.projectName;
+  $('module').value = DEMO.module;
+  $('subModule').value = DEMO.subModule;
+  $('pageName').value = DEMO.pageName;
+  $('feature').value = DEMO.feature;
+  $('appType').value = DEMO.appType;
+  $('priority').value = DEMO.priority;
+  $('environment').value = DEMO.environment;
+  $('businessGoal').value = DEMO.businessGoal;
+  $('rulesText').value = DEMO.rulesText;
+  $('reqText').value = DEMO.reqText;
+  $('userStories').value = DEMO.userStories;
+  $('acceptanceCriteria').value = DEMO.acceptanceCriteria;
+  $('workflowText').value = DEMO.workflowText;
+  $('uiText').value = DEMO.uiText;
+  $('apiText').value = DEMO.apiText;
+  $('dbText').value = DEMO.dbText;
+  $('existingTC').value = DEMO.existingTC;
+  document.querySelector('.explorer li[data-pane="project"]').click();
+  log('ok','Demo login-page data loaded. Add your Groq API key, then click Generate Test Suite.');
+  updateReadiness();
+}
+
+$('demoBtn').addEventListener('click', loadDemo);
+$('generateBtn').addEventListener('click', generate);
+
+$('exportBtn').addEventListener('click', ()=>{
+  if(!lastMarkdown){ log('err','Nothing to export yet — generate a suite first.'); return; }
+  const blob = new Blob([lastMarkdown], {type:'text/markdown'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = (($('projectName').value || 'test-suite').replace(/\s+/g,'_')) + '_test_suite.md';
+  a.click();
+  URL.revokeObjectURL(url);
+  log('ok','Markdown exported.');
+});
+
+// ---- PDF export: opens a clean print window, user picks "Save as PDF" ----
+$('exportPdfBtn').addEventListener('click', ()=>{
+  if(!lastMarkdown){ log('err','Nothing to export yet — generate a suite first.'); return; }
+  const projectName = $('projectName').value || 'Test Suite';
+  const win = window.open('', '_blank');
+  win.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8">
+    <title>${projectName} — QA Test Suite</title>
+    <style>
+      body{ font-family:Arial,sans-serif; color:#111; padding:30px; }
+      h1{ font-size:20px; border-bottom:2px solid #333; padding-bottom:8px; }
+      h3{ font-size:14px; margin-top:26px; color:#1d4ed8; }
+      table{ width:100%; border-collapse:collapse; margin:8px 0 18px; font-size:11px; }
+      th,td{ border:1px solid #999; padding:5px 7px; text-align:left; vertical-align:top; }
+      th{ background:#eee; }
+      tr:nth-child(even) td{ background:#fafafa; }
+      code{ background:#f2f2f2; padding:1px 4px; border-radius:3px; }
+      @media print{ a{ color:inherit; text-decoration:none; } }
+    </style></head><body>
+    <h1>${projectName} — Enterprise QA Test Suite</h1>
+    ${marked.parse(lastMarkdown)}
+    </body></html>`);
+  win.document.close();
+  win.onload = () => { win.focus(); win.print(); };
+  log('ok','PDF print view opened — choose "Save as PDF" in the print dialog.');
+});
+
+// ---- Excel export: parses each markdown table into its own worksheet ----
+function parseMarkdownTables(md){
+  const sections = md.split(/\n(?=###\s)/);
+  const sheets = [];
+  sections.forEach(section=>{
+    const titleMatch = section.match(/^###\s*\d*\.?\s*(.+)/);
+    const title = titleMatch ? titleMatch[1].trim().slice(0,28) : 'Section';
+    const lines = section.split('\n').map(l=>l.trim()).filter(l=>l.startsWith('|'));
+    if(lines.length < 2) return; // no real table here
+    const rows = lines
+      .filter(l => !/^\|[\s:|-]+\|$/.test(l)) // drop separator row
+      .map(l => l.replace(/^\|/,'').replace(/\|$/,'').split('|').map(c=>c.trim()));
+    if(rows.length) sheets.push({ title, rows });
+  });
+  return sheets;
+}
+
+$('exportXlsxBtn').addEventListener('click', ()=>{
+  if(!lastMarkdown){ log('err','Nothing to export yet — generate a suite first.'); return; }
+  try{
+    const sheets = parseMarkdownTables(lastMarkdown);
+    if(!sheets.length){ log('err','No tables found to export.'); return; }
+    const wb = XLSX.utils.book_new();
+    const usedNames = new Set();
+    sheets.forEach(s=>{
+      let name = s.title.replace(/[\\/?*\[\]:]/g,'').slice(0,31) || 'Sheet';
+      let unique = name, i = 1;
+      while(usedNames.has(unique)){ unique = (name.slice(0,28) + '_' + (i++)); }
+      usedNames.add(unique);
+      const ws = XLSX.utils.aoa_to_sheet(s.rows);
+      XLSX.utils.book_append_sheet(wb, ws, unique);
+    });
+    const filename = (($('projectName').value || 'test-suite').replace(/\s+/g,'_')) + '_test_suite.xlsx';
+    XLSX.writeFile(wb, filename);
+    log('ok', `Excel exported with ${sheets.length} sheet(s).`);
+  }catch(err){
+    log('err','Excel export failed: '+err.message);
+  }
+});
+
+// ---- CSV export: combines every parsed table into one CSV, with a Section column ----
+function toCsvCell(val){
+  const s = String(val ?? '');
+  if(/[",\n]/.test(s)) return '"' + s.replace(/"/g,'""') + '"';
+  return s;
+}
+
+$('exportCsvBtn').addEventListener('click', ()=>{
+  if(!lastMarkdown){ log('err','Nothing to export yet — generate a suite first.'); return; }
+  try{
+    const sheets = parseMarkdownTables(lastMarkdown);
+    if(!sheets.length){ log('err','No tables found to export.'); return; }
+    const csvLines = [];
+    sheets.forEach(s=>{
+      csvLines.push(toCsvCell('=== ' + s.title + ' ==='));
+      s.rows.forEach(row=>{
+        csvLines.push(row.map(toCsvCell).join(','));
+      });
+      csvLines.push('');
+    });
+    const blob = new Blob([csvLines.join('\n')], {type:'text/csv'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = (($('projectName').value || 'test-suite').replace(/\s+/g,'_')) + '_test_suite.csv';
+    a.click();
+    URL.revokeObjectURL(url);
+    log('ok', `CSV exported with ${sheets.length} section(s).`);
+  }catch(err){
+    log('err','CSV export failed: '+err.message);
+  }
+});
+
+
+// ---- Table of contents over rendered output, with per-section regenerate buttons ----
+function buildToc(){
+  const toc = $('outputToc');
+  toc.innerHTML = '';
+  const headings = $('outputMd').querySelectorAll('h3');
+  headings.forEach((h,i)=>{
+    h.id = 'sec-' + i;
+    h.classList.add('sec-heading');
+
+    // chip in the toolbar TOC
+    const chip = document.createElement('span');
+    chip.className = 'toc-chip';
+    chip.textContent = h.textContent;
+    chip.addEventListener('click', ()=> h.scrollIntoView({behavior:'smooth', block:'start'}));
+    toc.appendChild(chip);
+
+    // inline "regenerate this section" button next to the heading itself
+    if(!h.querySelector('.sec-regen-btn')){
+      const regenBtn = document.createElement('button');
+      regenBtn.className = 'sec-regen-btn';
+      regenBtn.textContent = '↻ Regenerate section';
+      regenBtn.addEventListener('click', (e)=>{ e.stopPropagation(); regenerateSection(h); });
+      h.appendChild(regenBtn);
+    }
+  });
+  applyOutputFilters();
+}
+
+// ---- Regenerate a single section in place, re-using the same system prompt rules ----
+function findSectionMarkdown(headingText){
+  if(!lastMarkdown) return null;
+  const sections = lastMarkdown.split(/\n(?=###\s)/);
+  return sections.find(s => s.replace(/^###\s*/, '').trim().startsWith(headingText.trim())) || null;
+}
+
+function replaceSectionMarkdown(headingText, newSectionMd){
+  const sections = lastMarkdown.split(/\n(?=###\s)/);
+  const idx = sections.findIndex(s => s.replace(/^###\s*/, '').trim().startsWith(headingText.trim()));
+  if(idx === -1) return false;
+  sections[idx] = newSectionMd.trim();
+  lastMarkdown = sections.join('\n\n');
+  return true;
+}
+
+async function regenerateSection(headingEl){
+  const headingText = headingEl.textContent.replace('↻ Regenerate section','').trim();
+  const currentSectionMd = findSectionMarkdown(headingText);
+  if(!currentSectionMd){ log('err', `Could not locate section "${headingText}" in the stored markdown.`); return; }
+
+  const btn = headingEl.querySelector('.sec-regen-btn');
+  if(btn){ btn.disabled = true; btn.textContent = '⏳ Regenerating...'; }
+  log('run', `Regenerating section "${headingText}"...`);
+  $('aiStatus').textContent = 'Regenerating section...';
+
+  const sectionPrompt = `${SYSTEM_PROMPT}
+
+You are regenerating ONLY ONE section of a previously generated test suite, in isolation.
+Output ONLY that single section, starting with its "### N. Title" heading, in the exact same
+table format as instructed above for that section type. Do not output any other section,
+any preamble, or the COVERAGE_STATS line. Improve coverage, fix gaps, and remove any
+duplicate-looking rows compared to the current version, but keep TC ID numbering consistent
+with the existing prefix style used in the current version.`;
+
+  const sectionUserPrompt = `${buildUserPrompt()}
+
+# SECTION TO REGENERATE
+${currentSectionMd}
+
+Regenerate just this one section now, following all rules above.`;
+
+  try{
+    const text = await callGroq(sectionPrompt, sectionUserPrompt);
+    const cleanSection = text.replace(/COVERAGE_STATS:\s*\{.*\}/,'').trim();
+    const ok = replaceSectionMarkdown(headingText, cleanSection);
+    if(!ok) throw new Error('Could not splice regenerated section back into the document.');
+
+    $('outputMd').innerHTML = marked.parse(lastMarkdown);
+    $('outMeta').textContent = 'SECTION UPDATED · ' + new Date().toLocaleTimeString();
+    buildToc();
+    log('ok', `Section "${headingText}" regenerated.`);
+    $('aiStatus').textContent = 'Complete';
+    pushVersion(`Regenerated: ${headingText}`, null);
+  }catch(err){
+    console.error(err);
+    log('err', `Section regeneration failed: ${err.message}`);
+    $('aiStatus').textContent = 'Error';
+  }
+}
+
+// ---- Map each output table to its column index, by reading the header row ----
+const TC_COLUMNS = ['TC ID','Test Scenario','Test cases','Preconditions','Test Steps','Test Data','Expected Result','Actual Result','Priority','Severity','Test Type','Automation'];
+
+function getColumnIndex(table, columnName){
+  const ths = table.querySelectorAll('thead th');
+  for(let i=0;i<ths.length;i++){
+    if(ths[i].textContent.trim().toLowerCase() === columnName.toLowerCase()) return i;
+  }
+  return -1;
+}
+
+// ---- Make "Actual Result" cells clickable to cycle through statuses ----
+const ACTUAL_CYCLE = ['Not Executed','Passed','Failed','Blocked'];
+
+function wireActualResultCells(){
+  $('outputMd').querySelectorAll('table').forEach(table=>{
+    const colIdx = getColumnIndex(table, 'Actual Result');
+    if(colIdx === -1) return;
+    table.querySelectorAll('tbody tr').forEach(row=>{
+      const cell = row.children[colIdx];
+      if(!cell || cell.dataset.wired) return;
+      cell.dataset.wired = '1';
+      cell.classList.add('actual-cell');
+      cell.title = 'Click to cycle: Not Executed → Passed → Failed → Blocked';
+      cell.addEventListener('click', ()=>{
+        const current = cell.textContent.trim();
+        const idx = ACTUAL_CYCLE.indexOf(current);
+        const next = ACTUAL_CYCLE[(idx + 1) % ACTUAL_CYCLE.length];
+        cell.textContent = next;
+        colorizeActualCell(cell, next);
+      });
+      colorizeActualCell(cell, cell.textContent.trim());
+    });
+  });
+}
+
+function colorizeActualCell(cell, value){
+  const colors = { Passed:'var(--ok)', Failed:'var(--warn)', Blocked:'var(--accent)', 'Not Executed':'var(--text-dim)' };
+  cell.style.color = colors[value] || '';
+  cell.style.fontWeight = value === 'Not Executed' ? 'normal' : '600';
+}
+
+// ---- Bulk-set Actual Result on all currently visible (non-filtered) rows ----
+document.querySelectorAll('[data-bulk-result]').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    const value = btn.dataset.bulkResult;
+    let count = 0;
+    $('outputMd').querySelectorAll('table').forEach(table=>{
+      const colIdx = getColumnIndex(table, 'Actual Result');
+      if(colIdx === -1) return;
+      table.querySelectorAll('tbody tr').forEach(row=>{
+        if(row.classList.contains('row-hidden')) return; // respect active filters
+        const cell = row.children[colIdx];
+        if(!cell) return;
+        cell.textContent = value;
+        colorizeActualCell(cell, value);
+        count++;
+      });
+    });
+    log('ok', `Set Actual Result = "${value}" on ${count} visible row(s).`);
+  });
+});
+
+// ---- Combined filtering: keyword search + Priority/Severity/Test Type/Automation dropdowns ----
+function applyOutputFilters(){
+  const term = $('outputSearch').value.trim().toLowerCase();
+  const fPriority = $('filterPriority').value;
+  const fSeverity = $('filterSeverity').value;
+  const fTestType = $('filterTestType').value;
+  const fAutomation = $('filterAutomation').value;
+  const anyDropdownActive = fPriority || fSeverity || fTestType || fAutomation;
+
+  $('outputMd').querySelectorAll('table').forEach(table=>{
+    const priorityIdx = getColumnIndex(table, 'Priority');
+    const severityIdx = getColumnIndex(table, 'Severity');
+    const typeIdx = getColumnIndex(table, 'Test Type');
+    const autoIdx = getColumnIndex(table, 'Automation');
+
+    table.querySelectorAll('tbody tr').forEach(row=>{
+      let visible = true;
+
+      if(term){
+        visible = visible && row.textContent.toLowerCase().includes(term);
+      }
+      if(fPriority && priorityIdx > -1){
+        visible = visible && (row.children[priorityIdx]?.textContent.trim() === fPriority);
+      } else if(fPriority && priorityIdx === -1){
+        visible = false; // this table has no Priority column, hide when that filter is active
+      }
+      if(fSeverity && severityIdx > -1){
+        visible = visible && (row.children[severityIdx]?.textContent.trim() === fSeverity);
+      } else if(fSeverity && severityIdx === -1){
+        visible = false;
+      }
+      if(fTestType && typeIdx > -1){
+        visible = visible && (row.children[typeIdx]?.textContent.trim() === fTestType);
+      } else if(fTestType && typeIdx === -1){
+        visible = false;
+      }
+      if(fAutomation && autoIdx > -1){
+        visible = visible && row.children[autoIdx]?.textContent.trim().toLowerCase().startsWith(fAutomation.toLowerCase());
+      } else if(fAutomation && autoIdx === -1){
+        visible = false;
+      }
+
+      row.classList.toggle('row-hidden', !visible);
+    });
+  });
+
+  wireActualResultCells();
+}
+
+$('outputSearch').addEventListener('input', applyOutputFilters);
+$('filterPriority').addEventListener('change', applyOutputFilters);
+$('filterSeverity').addEventListener('change', applyOutputFilters);
+$('filterTestType').addEventListener('change', applyOutputFilters);
+$('filterAutomation').addEventListener('change', applyOutputFilters);
+$('clearFiltersBtn').addEventListener('click', ()=>{
+  $('outputSearch').value = '';
+  $('filterPriority').value = '';
+  $('filterSeverity').value = '';
+  $('filterTestType').value = '';
+  $('filterAutomation').value = '';
+  applyOutputFilters();
+  log('info','Filters cleared.');
+});
+
+// ---- Duplicate scenario finder: flags near-identical "Test Scenario" text across all tables ----
+function normalizeForDupeCheck(s){
+  return s.toLowerCase().replace(/[^a-z0-9 ]/g,'').replace(/\s+/g,' ').trim();
+}
+
+$('findDupesBtn').addEventListener('click', ()=>{
+  if(!lastMarkdown){ log('err','Nothing to scan yet — generate a suite first.'); return; }
+  const seen = new Map(); // normalized scenario text -> [{tcId, table title}]
+  $('outputMd').querySelectorAll('table').forEach(table=>{
+    const scenarioIdx = getColumnIndex(table, 'Test Scenario');
+    const tcIdx = getColumnIndex(table, 'TC ID');
+    if(scenarioIdx === -1) return;
+    table.querySelectorAll('tbody tr').forEach(row=>{
+      const scenario = row.children[scenarioIdx]?.textContent.trim();
+      const tcId = tcIdx > -1 ? row.children[tcIdx]?.textContent.trim() : '?';
+      if(!scenario) return;
+      const key = normalizeForDupeCheck(scenario);
+      if(!key) return;
+      if(!seen.has(key)) seen.set(key, []);
+      seen.get(key).push(tcId);
+    });
+  });
+
+  const dupes = [...seen.entries()].filter(([,ids]) => ids.length > 1);
+  const report = $('dupeReport');
+  report.style.display = 'block';
+  if(!dupes.length){
+    report.innerHTML = '✅ No near-identical Test Scenario text found across the generated tables.';
+    log('ok','Duplicate scan complete — no duplicates found.');
+    return;
+  }
+  report.innerHTML = `⚠️ Found ${dupes.length} scenario(s) repeated across multiple test cases:<br>` +
+    dupes.map(([key, ids]) => `&nbsp;&nbsp;• <strong style="color:var(--warn)">${ids.join(', ')}</strong> — "${key}"`).join('<br>');
+  log('err', `Duplicate scan found ${dupes.length} repeated scenario(s) — see Output pane for details.`);
+});
+
+// ---- Copy rendered output as plain markdown ----
+$('copyOutputBtn').addEventListener('click', async ()=>{
+  if(!lastMarkdown){ log('err','Nothing to copy yet — generate a suite first.'); return; }
+  try{
+    await navigator.clipboard.writeText(lastMarkdown);
+    log('ok','Output copied to clipboard as Markdown.');
+  }catch(err){
+    log('err','Copy failed: '+err.message);
+  }
+});
+
+// ---- Save / Load full project as JSON ----
+const PROJECT_FIELD_IDS = [
+  'projectName','module','subModule','pageName','feature','appType','priority','environment',
+  'businessGoal','rulesText','aiRulesText','reqText','userStories','acceptanceCriteria',
+  'workflowText','uiText','apiText','dbText','existingTC'
+];
+
+// ---- Recent Project: single-slot autosave, flushed on every new generation ----
+let recentProject = null;
+
+function saveToRecent(stats){
+  const fields = {};
+  PROJECT_FIELD_IDS.forEach(id => fields[id] = $(id).value);
+  recentProject = {
+    name: $('projectName').value || 'Untitled Project',
+    timestamp: new Date(),
+    fields,
+    markdown: lastMarkdown,
+    stats
+  };
+  const btn = $('recentProjectBtn');
+  btn.style.opacity = '1';
+  btn.textContent = `🕘 Recent: ${recentProject.name} (${recentProject.timestamp.toLocaleTimeString()})`;
+  log('ok', `Saved as recent project — generating again will replace this slot.`);
+}
+
+$('recentProjectBtn').addEventListener('click', ()=>{
+  if(!recentProject){
+    log('err','No recent project saved yet — generate a test suite first.');
+    return;
+  }
+  PROJECT_FIELD_IDS.forEach(id => { if(id in recentProject.fields) $(id).value = recentProject.fields[id]; });
+  lastMarkdown = recentProject.markdown;
+  $('outputMd').innerHTML = marked.parse(recentProject.markdown);
+  $('outMeta').textContent = 'RESTORED · ' + recentProject.timestamp.toLocaleTimeString();
+  $('outputToolsCard').style.display = 'block';
+  $('outputSearch').value = '';
+  buildToc();
+  if(recentProject.stats){
+    $('aiCoverage').textContent = recentProject.stats.coveragePercent + '%';
+    $('aiCoverageBar').style.width = Math.min(100, recentProject.stats.coveragePercent) + '%';
+    $('aiCount').textContent = recentProject.stats.totalTestCases;
+    $('aiRisk').textContent = recentProject.stats.riskAreasFlagged;
+  }
+  document.querySelector('.explorer li[data-pane="output"]').click();
+  log('ok', `Restored recent project "${recentProject.name}".`);
+  updateReadiness();
+});
+
+// ---- Version History: every successful full or partial generation is snapshotted in-session ----
+let versionHistory = [];
+let versionCounter = 0;
+
+function pushVersion(label, stats){
+  versionCounter++;
+  versionHistory.unshift({
+    id: versionCounter,
+    label,
+    timestamp: new Date(),
+    markdown: lastMarkdown,
+    stats
+  });
+  if(versionHistory.length > 20) versionHistory.pop(); // cap session history to last 20
+  renderVersionList();
+}
+
+function renderVersionList(){
+  const list = $('versionList');
+  if(!versionHistory.length){
+    list.innerHTML = '<div style="opacity:0.6;">No generations yet this session.</div>';
+    return;
+  }
+  list.innerHTML = versionHistory.map(v => `
+    <div class="version-row">
+      <span title="${v.label}">v${v.id} · ${v.label.slice(0,18)}${v.label.length>18?'…':''} · ${v.timestamp.toLocaleTimeString()}</span>
+      <button data-version-id="${v.id}">Revert</button>
+    </div>
+  `).join('');
+  list.querySelectorAll('button[data-version-id]').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      const v = versionHistory.find(x => x.id === parseInt(btn.dataset.versionId, 10));
+      if(!v) return;
+      lastMarkdown = v.markdown;
+      $('outputMd').innerHTML = marked.parse(lastMarkdown);
+      $('outMeta').textContent = `REVERTED TO v${v.id} · ` + new Date().toLocaleTimeString();
+      $('outputToolsCard').style.display = 'block';
+      $('outputSearch').value = '';
+      buildToc();
+      if(v.stats){
+        $('aiCoverage').textContent = v.stats.coveragePercent + '%';
+        $('aiCoverageBar').style.width = Math.min(100, v.stats.coveragePercent) + '%';
+        $('aiCount').textContent = v.stats.totalTestCases;
+        $('aiRisk').textContent = v.stats.riskAreasFlagged;
+      }
+      document.querySelector('.explorer li[data-pane="output"]').click();
+      log('ok', `Reverted output to v${v.id} (${v.label}).`);
+    });
+  });
+}
+
+// ---- Saved Slots: multiple named project saves, kept in-session (separate from Recent / .json export) ----
+let savedSlots = [];
+let slotCounter = 0;
+
+function renderSavedSlots(){
+  const list = $('savedSlotsList');
+  if(!savedSlots.length){
+    list.innerHTML = '<li style="opacity:0.5; cursor:default;">No saved slots yet</li>';
+    return;
+  }
+  list.innerHTML = savedSlots.map(s => `
+    <li class="slot-row" data-slot-id="${s.id}">
+      <span class="slot-name" data-slot-load="${s.id}" title="${s.name}">📁 ${s.name}</span>
+      <span class="slot-del" data-slot-del="${s.id}" title="Delete this slot">🗑</span>
+    </li>
+  `).join('');
+  list.querySelectorAll('[data-slot-load]').forEach(el=>{
+    el.addEventListener('click', ()=>{
+      const slot = savedSlots.find(s => s.id === parseInt(el.dataset.slotLoad, 10));
+      if(!slot) return;
+      PROJECT_FIELD_IDS.forEach(id => { if(id in slot.fields) $(id).value = slot.fields[id]; });
+      document.querySelector('.explorer li[data-pane="project"]').click();
+      log('ok', `Loaded saved slot "${slot.name}".`);
+      updateReadiness();
+    });
+  });
+  list.querySelectorAll('[data-slot-del]').forEach(el=>{
+    el.addEventListener('click', (e)=>{
+      e.stopPropagation();
+      const id = parseInt(el.dataset.slotDel, 10);
+      savedSlots = savedSlots.filter(s => s.id !== id);
+      renderSavedSlots();
+      log('info','Saved slot deleted.');
+    });
+  });
+}
+
+$('saveSlotBtn').addEventListener('click', ()=>{
+  slotCounter++;
+  const fields = {};
+  PROJECT_FIELD_IDS.forEach(id => fields[id] = $(id).value);
+  const name = $('projectName').value.trim() || `Untitled Project ${slotCounter}`;
+  savedSlots.unshift({ id: slotCounter, name, fields, timestamp: new Date() });
+  if(savedSlots.length > 15) savedSlots.pop(); // cap session slots
+  renderSavedSlots();
+  log('ok', `Saved current inputs to a new slot: "${name}". (Session-only — use "Save Project (.json)" for a permanent file.)`);
+});
+
+$('saveProjectBtn').addEventListener('click', ()=>{
+  const data = {};
+  PROJECT_FIELD_IDS.forEach(id => data[id] = $(id).value);
+  const blob = new Blob([JSON.stringify(data, null, 2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = (($('projectName').value || 'qa-project').replace(/\s+/g,'_')) + '.json';
+  a.click();
+  URL.revokeObjectURL(url);
+  log('ok','Project saved as JSON.');
+});
+
+$('loadProjectBtn').addEventListener('click', ()=> $('loadProjectInput').click());
+
+$('loadProjectInput').addEventListener('change', (e)=>{
+  const file = e.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = (evt)=>{
+    try{
+      const data = JSON.parse(evt.target.result);
+      PROJECT_FIELD_IDS.forEach(id => { if(id in data) $(id).value = data[id]; });
+      document.querySelector('.explorer li[data-pane="project"]').click();
+      log('ok', `Project "${data.projectName || file.name}" loaded.`);
+      updateReadiness();
+    }catch(err){
+      log('err','Could not parse project file: '+err.message);
+    }
+  };
+  reader.readAsText(file);
+  e.target.value = '';
+});
+
+// ---- Theme toggle (dark default, light alternative) ----
+$('themeToggle').addEventListener('click', ()=>{
+  document.body.classList.toggle('light-theme');
+  const isLight = document.body.classList.contains('light-theme');
+  $('themeToggle').textContent = isLight ? '☀️' : '🌙';
+  log('info', `Switched to ${isLight ? 'light' : 'dark'} theme.`);
+});
+
+// ---- Input Readiness Meter: scores how complete the brief is before generating ----
+const READINESS_CHECKS = [
+  { id:'projectName', label:'Project name', weight:10 },
+  { id:'businessGoal', label:'Business goal', weight:10 },
+  { id:'reqText', label:'Requirements / BRD', weight:20 },
+  { id:'userStories', label:'User stories', weight:10 },
+  { id:'acceptanceCriteria', label:'Acceptance criteria', weight:15 },
+  { id:'rulesText', label:'Business rules', weight:10 },
+  { id:'uiText', label:'UI components', weight:10 },
+  { id:'apiText', label:'API spec', weight:8 },
+  { id:'dbText', label:'Database schema', weight:7 },
+];
+
+function updateReadiness(){
+  let score = 0;
+  let html = '';
+  READINESS_CHECKS.forEach(c=>{
+    const filled = $(c.id) && $(c.id).value.trim().length > 0;
+    if(filled) score += c.weight;
+    html += `<div>${filled ? '✅' : '⬜'} ${c.label}</div>`;
+  });
+  $('readinessPct').textContent = score + '%';
+  $('readinessBar').style.width = score + '%';
+  $('readinessChecklist').innerHTML = html;
+}
+
+READINESS_CHECKS.forEach(c=>{
+  const el = $(c.id);
+  if(el) el.addEventListener('input', updateReadiness);
+});
+updateReadiness();
+
+// ---- Keyboard shortcut: Ctrl/Cmd + Enter generates from anywhere ----
+document.addEventListener('keydown', (e)=>{
+  if((e.ctrlKey || e.metaKey) && e.key === 'Enter'){
+    e.preventDefault();
+    $('generateBtn').click();
+  }
+});
+</script>
+</body>
+</html>
